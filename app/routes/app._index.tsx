@@ -172,12 +172,14 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           delivery_slot_date,
           delivery_max_capacity,
           delivery_time_range,
+          delivery_zone_id,
         } = values;
 
         if (
           !delivery_slot_date ||
           !delivery_max_capacity ||
-          !delivery_time_range
+          !delivery_time_range ||
+          !delivery_zone_id
         ) {
           return jsonResponse({ error: "Missing required fields" }, 400);
         }
@@ -189,8 +191,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           return jsonResponse({ error: "Invalid date format" }, 400);
         }
 
-        const zone = await prisma.deliveryZone.findFirst({
-          where: { name: "Downtown" },
+        // Verify the zone exists
+        const zone = await prisma.deliveryZone.findUnique({
+          where: { id: String(delivery_zone_id) },
         });
         if (!zone) return jsonResponse({ error: "Zone not found" }, 404);
 
@@ -200,7 +203,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
             startTime,
             endTime,
             capacity: Number(delivery_max_capacity),
-            zoneId: zone.id,
+            zoneId: String(delivery_zone_id),
             active: true,
           },
         });
@@ -269,13 +272,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           delivery_slot_date,
           delivery_max_capacity,
           delivery_time_range,
+          delivery_zone_id,
         } = values;
 
         if (
           !slot_id ||
           !delivery_slot_date ||
           !delivery_max_capacity ||
-          !delivery_time_range
+          !delivery_time_range ||
+          !delivery_zone_id
         ) {
           return jsonResponse({ error: "Missing required fields" }, 400);
         }
@@ -287,6 +292,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         if (!existingSlot) {
           return jsonResponse({ error: "Time slot not found" }, 404);
         }
+
+        // Verify the zone exists
+        const zone = await prisma.deliveryZone.findUnique({
+          where: { id: String(delivery_zone_id) },
+        });
+        if (!zone) return jsonResponse({ error: "Zone not found" }, 404);
 
         const [startTime, endTime] = String(delivery_time_range).split(" - ");
         const capacity = Number(delivery_max_capacity);
@@ -302,6 +313,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
             startTime,
             endTime,
             capacity,
+            zoneId: String(delivery_zone_id),
           },
         });
 

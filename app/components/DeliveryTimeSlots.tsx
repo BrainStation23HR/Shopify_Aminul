@@ -227,7 +227,7 @@ const TIME_SLOT_OPTIONS = [
 ];
 
 const DeliveryTimeSlots = () => {
-  const { deliveryTimeSlots } = useLoaderData<typeof loader>();
+  const { deliveryTimeSlots, zones } = useLoaderData<typeof loader>();
   const fetcher = useFetcher();
   const revalidator = useRevalidator();
   const toggleFetcher = useFetcher();
@@ -238,6 +238,9 @@ const DeliveryTimeSlots = () => {
   const [year, setYear] = useState(selectedDate.getFullYear());
   const [maxCapacity, setMaxCapacity] = useState("");
   const [selectedTimeRange, setSelectedTimeRange] = useState<string>("");
+  const [selectedZone, setSelectedZone] = useState<string>(
+    zones.length > 0 ? zones[0].id : "",
+  );
   const [currentlyUpdatingId, setCurrentlyUpdatingId] = useState<string | null>(
     null,
   );
@@ -254,6 +257,7 @@ const DeliveryTimeSlots = () => {
     setIsModalOpen(false);
     setMaxCapacity("");
     setSelectedTimeRange("");
+    setSelectedZone(zones.length > 0 ? zones[0].id : "");
     setIsEditing(false);
     setEditingId(null);
     setErrorMessage("");
@@ -273,6 +277,10 @@ const DeliveryTimeSlots = () => {
       setErrorMessage("Please select a time slot.");
       return;
     }
+    if (!selectedZone) {
+      setErrorMessage("Please select a delivery zone.");
+      return;
+    }
 
     if (isEditing && editingId) {
       fetcher.submit(
@@ -282,6 +290,7 @@ const DeliveryTimeSlots = () => {
           delivery_slot_date: formattedDate,
           delivery_max_capacity: maxCapacity,
           delivery_time_range: selectedTimeRange,
+          delivery_zone_id: selectedZone,
         },
         { method: "POST" },
       );
@@ -292,6 +301,7 @@ const DeliveryTimeSlots = () => {
           delivery_slot_date: formattedDate,
           delivery_max_capacity: maxCapacity,
           delivery_time_range: selectedTimeRange,
+          delivery_zone_id: selectedZone,
         },
         { method: "POST" },
       );
@@ -301,6 +311,7 @@ const DeliveryTimeSlots = () => {
     formattedDate,
     maxCapacity,
     selectedTimeRange,
+    selectedZone,
     isEditing,
     editingId,
   ]);
@@ -310,6 +321,7 @@ const DeliveryTimeSlots = () => {
     setEditingId(slot.id);
     setMaxCapacity(String(slot.capacity));
     setSelectedTimeRange(slot.label);
+    setSelectedZone(slot.zoneId || "");
     setIsModalOpen(true);
   };
 
@@ -395,6 +407,7 @@ const DeliveryTimeSlots = () => {
               itemCount={deliveryTimeSlots.length}
               headings={[
                 { title: "Time" },
+                { title: "Zone" },
                 { title: "Max Capacity" },
                 { title: "Status" },
                 { title: "Actions" },
@@ -412,6 +425,11 @@ const DeliveryTimeSlots = () => {
                     <IndexTable.Cell>
                       <Text as="span" fontWeight="medium">
                         {slot.label}
+                      </Text>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Text as="span" tone="subdued">
+                        {slot.zone?.name || "Unknown Zone"}
                       </Text>
                     </IndexTable.Cell>
                     <IndexTable.Cell>{slot.capacity}</IndexTable.Cell>
@@ -536,6 +554,22 @@ const DeliveryTimeSlots = () => {
                 error={
                   errorMessage && !selectedTimeRange ? "Required" : undefined
                 }
+              />
+
+              <ChoiceList
+                title="Select Delivery Zone"
+                choices={zones.map((zone: any) => ({
+                  label: `${zone.name} - ${zone.area}`,
+                  value: zone.id,
+                }))}
+                selected={[selectedZone]}
+                onChange={(values) => {
+                  setSelectedZone(values[0] || "");
+                  setErrorMessage("");
+                }}
+                allowMultiple={false}
+                disabled={fetcher.state === "submitting"}
+                error={errorMessage && !selectedZone ? "Required" : undefined}
               />
             </BlockStack>
           </Modal.Section>
