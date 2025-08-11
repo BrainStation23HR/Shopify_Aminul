@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// DYNAMIC DELIVERY SCHEDULER & COST ESTIMATOR MODELS
+// ──────────────────────────────────────────────────────────────────────────
+
+// Delivery Zone represents a specific geographic area for delivery.
+model DeliveryZone {
+  id           String              @id @default(uuid()) @db.Char(36)
+  name         String
+  rate         Float
+  area         String
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  countries    DeliveryCountry[]   @relation("DeliveryZoneCountries")
+  timeSlots    DeliveryTimeSlot[]  @relation("DeliveryZoneTimeSlots")
+  deliveries   ScheduledDelivery[] @relation("DeliveryZoneDeliveries")
+  shippingCost ShippingCost[]      @relation("DeliveryZoneShippingCosts")
+}
+
+// Delivery Country represents a country in the delivery zone.
+model DeliveryCountry {
+  id             String             @id @default(uuid()) @db.Char(36)
+  name           String
+  code           String             @db.Char(2)
+  translatedName String
+  zoneId         String             @db.Char(36)
+  zone           DeliveryZone       @relation("DeliveryZoneCountries", fields: [zoneId], references: [id])
+  provinces      DeliveryProvince[] @relation("CountryToProvinces")
+}
+
+// Delivery Province represents a region or province within a country.
+model DeliveryProvince {
+  id             String          @id @default(uuid()) @db.Char(36)
+  name           String
+  code           String
+  translatedName String
+  countryId      String          @db.Char(36)
+  country        DeliveryCountry @relation("CountryToProvinces", fields: [countryId], references: [id])
+}
+
+// Delivery Time Slot represents a predefined time slot for deliveries.
+model DeliveryTimeSlot {
+  id           String    @id @default(uuid()) @db.Char(36)
+  label        String
+  startTime    String
+  endTime      String
+  capacity     Int
+  active       Boolean   @default(true)
+  zoneId       String    @db.Char(36)
+  deliveryDate DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  zone       DeliveryZone        @relation("DeliveryZoneTimeSlots", fields: [zoneId], references: [id])
+  deliveries ScheduledDelivery[]
+}
+
+// Scheduled Delivery represents a customer’s scheduled delivery.
+model ScheduledDelivery {
+  id           String         @id @default(uuid()) @db.Char(36)
+  orderId      String         @unique
+  usedCapacity Int?
+  customer     String
+  deliveryDate DateTime
+  slotId       String         @db.Char(36)
+  zoneId       String         @db.Char(36)
+  status       DeliveryStatus @default(PENDING)
+  notes        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  zone DeliveryZone     @relation("DeliveryZoneDeliveries", fields: [zoneId], references: [id])
+  slot DeliveryTimeSlot @relation(fields: [slotId], references: [id])
+}
+
+enum DeliveryStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  DELIVERED
+}
+
+// BlackoutDate represents dates when deliveries are not allowed.
+model BlackoutDate {
+  id        String   @id @default(uuid()) @db.Char(36)
+  date      DateTime @unique
+  reason    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ShippingCost represents shipping cost for each zone.
+model ShippingCost {
+  id        String   @id @default(uuid()) @db.Char(36)
+  zoneId    String   @db.Char(36)
+  cost      Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  zone DeliveryZone @relation("DeliveryZoneShippingCosts", fields: [zoneId], references: [id])
+}
