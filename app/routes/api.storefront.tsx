@@ -254,6 +254,64 @@ export async function action({ request }: ActionFunctionArgs) {
         );
       }
 
+      case "calculate_shipping": {
+        const { zoneId, cartTotal } = data;
+
+        if (!zoneId) {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: "Zone ID is required",
+            }),
+            {
+              status: 400,
+              headers: { "Content-Type": "application/json", ...corsHeaders },
+            },
+          );
+        }
+
+        const zone = await prisma.deliveryZone.findUnique({
+          where: { id: zoneId },
+          select: { id: true, name: true, rate: true, area: true },
+        });
+
+        if (!zone) {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: "Delivery zone not found",
+            }),
+            {
+              status: 404,
+              headers: { "Content-Type": "application/json", ...corsHeaders },
+            },
+          );
+        }
+
+        // Get shipping cost (could include additional logic based on cart total)
+        const shippingCost = await prisma.shippingCost.findFirst({
+          where: { zoneId },
+          select: { cost: true },
+        });
+
+        const finalCost = shippingCost?.cost ?? zone.rate;
+
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              zoneId: zone.id,
+              zoneName: zone.name,
+              shippingCost: finalCost,
+              area: zone.area,
+            },
+          }),
+          {
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          },
+        );
+      }
+
       case "check_availability": {
         const { deliveryDate, slotId } = data;
 
