@@ -20,24 +20,7 @@ export function run(input: any) {
    *   stateProvinceCode: string
    *   message: number
    * }}
-   */
-  // const configuration = JSON.parse(
-  //   input?.deliveryCustomization?.metafield?.value ?? "{}"
-  // );
-  // if (!configuration.stateProvinceCode || !configuration.message) {
-  //   return NO_CHANGES;
-  // }
-  // let toRename = input.cart.deliveryGroups
-  //   .filter(group => group.deliveryAddress?.provinceCode &&
-  //     group.deliveryAddress.provinceCode == configuration.stateProvinceCode)
-  //   .flatMap(group => group.deliveryOptions)
-  //   .map(option => /** @type {Operation} */({
-  //     rename: {
-  //       deliveryOptionHandle: option.handle,
-  //       title: "customized delivery",
-  //     }
-  //   }));
-  return {
+   */ return {
     operations: [
       {
         rename: {

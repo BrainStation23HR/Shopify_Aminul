@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "37267459fe23f736bea1331d8e71631b"
-application_url = "https://jose-kills-safe-scenario.trycloudflare.com"
+application_url = "https://ff-present-xhtml-wheel.trycloudflare.com"
 embedded = true
 name = "smart-delivery-scheduler"
 handle = "smart-delivery-scheduler-1"
@@ -23,9 +23,9 @@ scopes = "write_products, read_orders, write_orders, read_shipping, write_shippi
 
 [auth]
 redirect_urls = [
-  "https://jose-kills-safe-scenario.trycloudflare.com/auth/callback",
-  "https://jose-kills-safe-scenario.trycloudflare.com/auth/shopify/callback",
-  "https://jose-kills-safe-scenario.trycloudflare.com/api/auth/callback"
+  "https://ff-present-xhtml-wheel.trycloudflare.com/auth/callback",
+  "https://ff-present-xhtml-wheel.trycloudflare.com/auth/shopify/callback",
+  "https://ff-present-xhtml-wheel.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]

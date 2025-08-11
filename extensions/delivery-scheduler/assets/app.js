@@ -97,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.head.appendChild(style);
 
   const API_BASE_URL =
-    "https://jose-kills-safe-scenario.trycloudflare.com/api/storefront";
+    "https://ff-present-xhtml-wheel.trycloudflare.com/api/storefront";
   let deliveryData = null;
   let selectedZone = null;
 
@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", () => {
   </div>
   
   <div class="message-container"></div>
-  <button class="cta-btn" type="button">Continue</button>
+  <button class="cta-btn" type="button" style="opacity:0; visibility: hidden; height: 1px;">Continue</button>
 `;
 
   const cartForm = document.querySelector(".cart__contents");
@@ -236,7 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  async function bookDelivery() {
+  async function saveDeliveryToCart() {
     try {
       const deliveryDate = dateInput.value;
       const slotId = timeSelect.value;
@@ -244,35 +244,69 @@ document.addEventListener("DOMContentLoaded", () => {
         return showMessage("Please select a delivery zone", true);
       if (!deliveryDate || !slotId)
         return showMessage("Please select a delivery date and time slot", true);
+
       ctaButton.disabled = true;
-      ctaButton.textContent = "Booking...";
-      const response = await fetch(API_BASE_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "book_delivery",
-          deliveryDate,
-          slotId,
-          zoneId: selectedZone,
-          customerInfo: {
-            name: Shopify.shop,
-            notes: "Booked via storefront widget",
-          },
-        }),
-      });
-      const result = await response.json();
-      if (result.success) {
-        showMessage("✅ " + result.message);
-        ctaButton.textContent = "Booked!";
-        setTimeout(() => {
-          fetchDeliveryData();
-          ctaButton.textContent = "Continue";
-        }, 2000);
-      } else {
-        throw new Error(result.error || "Booking failed");
+      ctaButton.textContent = "Saving...";
+
+      // Get delivery details
+      const selectedZoneData = deliveryData.zones.find(
+        (z) => z.id === selectedZone,
+      );
+      const selectedSlotData = deliveryData.timeSlots.find(
+        (s) => s.id == slotId,
+      );
+
+      if (!selectedZoneData || !selectedSlotData) {
+        throw new Error("Invalid selection data");
       }
+
+      // Prepare cart attributes data
+      const cartAttributes = {
+        delivery_date: deliveryDate,
+        delivery_zone_id: selectedZone,
+        delivery_zone_name: selectedZoneData.name,
+        delivery_slot_id: slotId,
+        delivery_slot_time: selectedSlotData.label,
+        delivery_shipping_cost: (
+          selectedZoneData.shippingCost || selectedZoneData.rate
+        ).toString(),
+        has_delivery_selection: "true",
+      };
+
+      // Add to cart using Shopify Ajax API
+      const formData = new FormData();
+      Object.keys(cartAttributes).forEach((key) => {
+        formData.append(`attributes[${key}]`, cartAttributes[key]);
+      });
+
+      console.log("Saving delivery data to cart:", cartAttributes);
+
+      const response = await fetch("/cart/update.js", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update cart");
+      }
+
+      const result = await response.json();
+
+      showMessage("✅ Delivery information saved to cart!");
+      ctaButton.textContent = "Saved!";
+
+      // Also save to localStorage as backup
+      localStorage.setItem(
+        "delivery_selection",
+        JSON.stringify(cartAttributes),
+      );
+
+      setTimeout(() => {
+        ctaButton.textContent = "Continue";
+        ctaButton.disabled = false;
+      }, 2000);
     } catch (error) {
-      showMessage(`Booking failed: ${error.message}`, true);
+      showMessage(`Failed to save delivery info: ${error.message}`, true);
       ctaButton.disabled = false;
       ctaButton.textContent = "Continue";
     }
@@ -283,6 +317,6 @@ document.addEventListener("DOMContentLoaded", () => {
     updateShippingCost();
   });
   dateInput.addEventListener("change", updateAvailableTimeSlots);
-  ctaButton.addEventListener("click", bookDelivery);
+  ctaButton.addEventListener("click", saveDeliveryToCart);
   fetchDeliveryData();
 });
