@@ -156,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const today = new Date();
   const minDate = new Date(today);
-  minDate.setDate(today.getDate() + 3);
+  minDate.setDate(today.getDate() + 2);
   const minDateStr = minDate.toISOString().split("T")[0];
   dateInput.min = minDateStr;
   dateInput.value = minDateStr;
